@@ -1,6 +1,6 @@
 # TASK-025 Evidence
 
-상태: **진행 중 — ③-1 측정 완료, ③-2 필요 여부 결정 대기**. Codex B 리뷰·개발자 최종 확인 전이다.
+상태: **Codex B 독립 리뷰 대기**. 구현·자체 검증·측정 완료. Codex B 리뷰·개발자 최종 확인·`v2` 병합 전이다.
 
 ## 1. Task ID
 
@@ -64,7 +64,9 @@
 
 ### 구현 중 발견한 문제
 
-- 진단 입력에 장소 수 상한이 없다(계약 1절 "1개 이상"). 상한 10곳은 개발자가 결정했으며 계약 문서 반영이 필요하다.
+- 진단 입력에 장소 수 상한이 없었다(계약 1절 "1개 이상"). 개발자가 10곳으로 결정했고 검증기·계약 1절에 반영했다.
+- 병렬화 후 동시 외부 호출이 늘자 외부 연결이 고갈되어 진단이 빠르게 미확인으로 끝나는 품질 저하가 생겼다. 응답시간·200 비율로는 드러나지 않아 "외부 호출 도달률" 지표를 추가해 찾았고 ③-1에서 해결했다(9절).
+- k6 `--summary-export` 결과에 측정 계정 토큰(setup_data)이 들어간다. 커밋 전에 발견해 제거 스크립트를 추가하고 모든 결과 파일에서 제거했다. k6 콘솔 로그는 JSON과 중복이고 공백 검사에 걸려 커밋하지 않는다.
 
 ## 7. 구현 전 개발자 판단 요청
 
@@ -85,11 +87,12 @@
 
 ② 측정에서 초당 호출 한도가 아닌 **외부 연결 고갈**이 실제 문제로 확인되었다. 다음 순서로 측정하며 진행하는 안을 제안한다.
 
-- ③-1 연결 재사용: TourAPI·TMAP RestClient의 요청 팩토리를 \`SimpleClientHttpRequestFactory\`에서 \`JdkClientHttpRequestFactory\`(Java 21 \`HttpClient\`, 연결 풀·keep-alive)로 바꾼다. 새 의존성은 없고 타임아웃 5s는 유지한다. 같은 매트릭스로 재측정해 도달률·응답시간을 확인한다.
+- ③-1 연결 재사용: TourAPI·TMAP RestClient의 요청 팩토리를 `SimpleClientHttpRequestFactory`에서 `JdkClientHttpRequestFactory`(Java 21 `HttpClient`, 연결 풀·keep-alive)로 바꾼다. 새 의존성은 없고 타임아웃 5s는 유지한다. 같은 매트릭스로 재측정해 도달률·응답시간을 확인한다.
 - ③-2 동시 외부 호출 상한: ③-1 후에도 도달률이 떨어지거나 동시 호출이 과도하면 제공자별 상한(세마포어)을 둔다. 상한을 기다리다 5s 안에 차례가 오지 않으면 미확인으로 처리한다. 상한 값은 ③-1 측정 결과로 다시 보고한다. ③-1만으로 해결되면 상한은 추가하지 않는다.
 
 ### 개발자 결정
 
+- 2026-12-02 개발자가 ③-2 동시 호출 상한을 생략하도록 결정했다. 근거: ③-1 후 동시 외부 호출 최대 500개에서도 실패가 측정되지 않았고, 두 API의 초당 한도가 공식 확인되지 않아 상한 값의 근거가 없으며, 하루 쿼터는 동시성 상한으로 막을 수 없다. 운영에서 외부 API가 429(호출 한도 초과)를 반환하거나 연결 오류가 관측되면 상한 도입을 다시 검토한다.
 - 2026-12-02 개발자가 ③-1 연결 재사용부터 진행하도록 승인했다. ③-2 상한은 ③-1 측정 후 다시 보고한다.
 - 장소 수 상한 10곳(2026-12-01).
 - 2026-12-01 개발자가 1~3을 제안대로 승인: 11곳 이상 400·계약 반영, 외부 호출별 타임아웃 5s 유지, 진단 전체 시간 예산은 두지 않고 ③에서 재검토. 4는 ② 측정 후 보고한다.
@@ -98,8 +101,8 @@
 
 ### Unit · Integration · Architecture · Static Analysis
 
-- 결과: `apps/server`에서 `.gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 205건 중 194건 통과, 조건부(실제 API·MySQL) 11건 생략, 실패·오류 0건. ArchUnit 진단 의존 규칙과 main/test Checkstyle 포함.
-- ③-1 적용 후(2026-12-02): `.gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 208건 중 197건 통과, 조건부 11건 생략, 실패·오류 0건. 연결 재사용 테스트 클래스를 `--rerun-tasks`로 5회 반복 실행해 모두 통과했다.
+- 결과: `apps/server`에서 `.\gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 205건 중 194건 통과, 조건부(실제 API·MySQL) 11건 생략, 실패·오류 0건. ArchUnit 진단 의존 규칙과 main/test Checkstyle 포함.
+- ③-1 적용 후(2026-12-02): `.\gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 208건 중 197건 통과, 조건부 11건 생략, 실패·오류 0건. 연결 재사용 테스트 클래스를 `--rerun-tasks`로 5회 반복 실행해 모두 통과했다.
 - 신규 테스트: `placeLookupsAndRouteLookupsEachRunConcurrently`(CyclicBarrier로 장소 3건·구간 3건이 동시에 도착해야 통과), `routesStayInVisitOrderWhenLaterSegmentsFinishFirst`, `firstFailingPlaceInVisitOrderDecidesTheErrorEvenIfALaterOneFailsFirst`, `moreThanTenStopsIsInputErrorBeforeAnyExternalCall`, API `elevenStopsAre400BeforeExternalCallsWhileTenStopsAreDiagnosed`.
 - 테스트 유효성 확인: 서비스만 origin/v2 직렬 구현으로 되돌려 `DiagnosisServiceTest`를 실행하면 병렬성 테스트 1건이 실패(9건 중 1 실패)하고, 병렬 구현으로 복원 후 통과함을 확인했다.
 
@@ -243,9 +246,18 @@
 | slow 10곳 | 41.12s | 4.41s (도달 81.6%) | 4.41s (도달 99.9%) |
 | timeout 10곳 | 21.08s (최대 30.93s) | 10.04s | 10.02s (최대 10.05s) |
 
+### 불변조건 확인
+
+- INV-001 UNKNOWN != SAFE: 외부 실패·타임아웃은 기존과 같이 Adapter의 `Evidence.unavailable`로 남고, 병렬 실행은 이를 바꾸지 않는다. ②의 연결 고갈 때도 미확인으로 노출되었으며 안전으로 처리되지 않았다.
+- INV-004 Invalid Input Protection: 존재하지 않는 장소는 여전히 경로 호출 전에 400이다(`confirmedMissingSecondPlaceFailsBeforeAnyRouteCall`, 실패 순서 테스트). 11곳 이상은 외부 호출 없이 400이다.
+- INV-005·009: 판정·검증 상태 집계와 Rule은 변경하지 않았다. 기존 Evaluation·API 계약 테스트가 모두 통과했다.
+- INV-006: 스텁은 응답을 합성하며 외부 원본 응답을 저장하지 않는다. 실측 표본은 ms 값만 보존한다.
+- INV-002·003·008: 관련 Rule·Scope·체류시간 계산 변경 없음.
+- Architecture: 병렬 실행은 응용 계층(`DiagnosisService`)에만 있고, 연결 설정은 `global.external`에만 있다. ArchUnit 진단 의존 규칙 통과.
+
 ## 10. Codex B Review
 
-리뷰 전.
+리뷰 대기. Codex A는 실제 리뷰 결과를 전달받기 전까지 결과를 기록하지 않는다.
 
 ## 11. Review 이후 수정사항
 
@@ -253,16 +265,21 @@
 
 ## 12. 최종 검증 결과
 
-- [ ] Unit Test
-- [ ] Integration Test
-- [ ] Architecture Test
-- [ ] Static Analysis
-- [ ] Evaluation
-- [ ] Invariant Check
+- [x] Unit Test
+- [x] Integration Test
+- [x] Architecture Test
+- [x] Static Analysis
+- [x] Evaluation (로컬·실측 지연 기반 스텁 부하 측정 ①·②·③-1)
+- [x] Invariant Check
 - [ ] Codex B Review
 - [ ] Developer Final Check
 
 ## 13. Commit
 
-- Commit Hash:
-- Commit Message:
+작업 브랜치 `task/025-diagnosis-latency`의 중간 커밋:
+
+- `2bd9fd6` feat: 진단 외부 조회 병렬화와 장소 10곳 상한
+- `2e55466` docs: 병렬화 후 측정과 외부 연결 고갈 발견 기록
+- `624adf5` fix: 외부 API 호출 연결 재사용으로 병렬 진단의 연결 고갈 해소 — 코드 최종 검증 SHA(`gradlew check` 208건 중 197 통과·11 생략·실패 0)
+- `0630a4e` docs: 연결 재사용 후 측정 결과 기록
+- 이 Evidence·측정 도구 README 최종 정리 커밋과 PR 번호는 PR 본문에 기록한다.
