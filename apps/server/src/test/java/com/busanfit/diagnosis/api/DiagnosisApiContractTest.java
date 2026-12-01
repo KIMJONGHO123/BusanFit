@@ -281,6 +281,27 @@ class DiagnosisApiContractTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    @Test
+    void elevenStopsAre400BeforeExternalCallsWhileTenStopsAreDiagnosed() throws Exception {
+        diagnose(stops(11)).andExpect(status().isBadRequest());
+        verifyNoInteractions(tourism, tmap);
+        diagnose(stops(10)).andExpect(status().isOk()).andExpect(jsonPath("$.schedule.stops.length()").value(10));
+    }
+
+    private String stops(int count) {
+        var stops = new StringBuilder();
+        for (int i = 1; i <= count; i++) {
+            stops.append(i == 1 ? "" : ",").append("{\"placeId\":\"tourapi-").append(i)
+                    .append("\",\"plannedStaySeconds\":600,\"activities\":[]}");
+        }
+        return """
+                {"travelDate":"2026-10-26","startTime":"09:00","endTime":"21:00",
+                 "timeZone":"Asia/Seoul","transportMode":"CAR",
+                 "departure":{"name":"부산역","latitude":35.1151,"longitude":129.0414},
+                 "stops":[%s]}
+                """.formatted(stops);
+    }
+
     private String request() {
         return """
                 {"travelDate":"2026-10-26","startTime":"09:00","endTime":"13:00",

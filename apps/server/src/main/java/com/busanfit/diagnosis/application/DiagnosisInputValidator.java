@@ -13,6 +13,9 @@ import java.util.List;
 
 /** Validates the entire request before any external call. */
 public final class DiagnosisInputValidator {
+    /** 일정당 방문 장소 상한(개발자 결정, TASK-025). */
+    public static final int MAX_STOPS = 10;
+
     public record StopInput(String placeId, OffsetDateTime visitTime, long staySeconds, long activitySeconds) { }
     public record Input(OffsetDateTime start, OffsetDateTime end, DiagnosisContext.Coordinate departure,
                         List<StopInput> stops) { }
@@ -30,6 +33,9 @@ public final class DiagnosisInputValidator {
                 || request.departure().latitude() == null || request.departure().longitude() == null
                 || request.stops() == null || request.stops().isEmpty()) {
             throw new IllegalArgumentException("출발지와 방문 장소가 필요합니다.");
+        }
+        if (request.stops().size() > MAX_STOPS) {
+            throw new IllegalArgumentException("방문 장소는 최대 " + MAX_STOPS + "곳까지 진단할 수 있습니다.");
         }
         if (!"Asia/Seoul".equals(request.timeZone()) || !"CAR".equals(request.transportMode())) {
             throw new IllegalArgumentException("현재 Asia/Seoul·CAR만 지원합니다.");
