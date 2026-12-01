@@ -24,6 +24,8 @@ AGENTS.md 8~11절, 05-development-workflow.md 및 이 Evidence.
 
 작업 시작 시 기존 작업 트리는 깨끗했고 최신 로컬·원격 v2는 `5d3f462`였다. 계획서 작성 이후 TASK-023이 사용돼 다음 번호 024를 선택했다. 기존 작업 폴더에서 Task 브랜치를 생성했다. 진단 Domain·Rule Registry·지역 범위·UNKNOWN 판정에는 변경이 없다.
 
+C 작업 폴더의 기존 HEAD `465eead`는 `origin/v2`의 조상이었고 고유 커밋은 0개였다. 원격에는 `feature/c-task`가 없었다. `C:\BusanFit-C`를 같은 HEAD에서 분리한 뒤 로컬 고정 브랜치를 삭제했다. 기존 미커밋 `.idea/modules.xml`은 전환 전후 파일 해시가 같았다. 다음 병렬 Task는 새 번호의 작업 브랜치로 시작한다.
+
 ## 7. 구현 전 개발자 판단 요청
 
 계획서에서 1단계 결정 완료. 브랜치 보호 적용 주체는 개발자이며 적용 시점은 이 PR 병합 직후다.
