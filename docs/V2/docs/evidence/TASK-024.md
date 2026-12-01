@@ -30,7 +30,7 @@ AGENTS.md 8~11절, 05-development-workflow.md 및 이 Evidence.
 
 ## 8. 자동 검증 결과
 
-문서 차이의 공백 오류와 상대 링크 대상, A·C 작업 브랜치 및 승인 시점을 점검한다. 단위·통합·아키텍처 테스트 및 정적 분석은 N/A(개발 절차 문서만 변경).
+문서 차이의 공백 검사와 상대 링크 대상 확인을 통과했다. A·C 작업 브랜치 및 승인 시점을 두 문서에서 대조했다. 단위·통합·아키텍처 테스트 및 정적 분석은 N/A(개발 절차 문서만 변경).
 
 ## 9. Evaluation 결과
 
@@ -50,4 +50,4 @@ AGENTS.md 8~11절, 05-development-workflow.md 및 이 Evidence.
 
 ## 13. Commit / PR
 
-작업 브랜치 `task/024-pr-workflow`, 대상 `v2`.
+작업 브랜치 `task/024-pr-workflow`, 대상 `v2`. 절차 변경 커밋 `077fe88`, [PR #1](https://github.com/KIMJONGHO123/BusanFit/pull/1).
