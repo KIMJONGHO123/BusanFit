@@ -2,6 +2,7 @@ package com.busanfit.global.external.tourapi;
 
 import com.busanfit.place.PlaceSearchResult;
 import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -188,7 +189,8 @@ public class TourApiClient {
     }
 
     private String buildNetworkErrorMessage(ResourceAccessException e) {
-        if (e.getCause() instanceof SocketTimeoutException) {
+        // HttpURLConnection은 SocketTimeoutException, Java HttpClient는 HttpTimeoutException으로 시간 초과를 알린다.
+        if (e.getCause() instanceof SocketTimeoutException || e.getCause() instanceof HttpTimeoutException) {
             return "TourAPI 관광지 검색 API 요청 시간이 초과되었습니다.";
         }
 

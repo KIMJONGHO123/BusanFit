@@ -3,6 +3,7 @@ package com.busanfit.global.external.tmap;
 import com.busanfit.global.external.tmap.dto.TmapCarRouteResult;
 import com.busanfit.global.external.tmap.dto.TmapRouteCoordinate;
 import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -240,7 +241,8 @@ public class TmapClient {
 
     private String buildNetworkErrorMessage(ResourceAccessException e) {
         Throwable cause = e.getCause();
-        if (cause instanceof SocketTimeoutException) {
+        // HttpURLConnection은 SocketTimeoutException, Java HttpClient는 HttpTimeoutException으로 시간 초과를 알린다.
+        if (cause instanceof SocketTimeoutException || cause instanceof HttpTimeoutException) {
             return "TMAP 자동차 경로안내 API 요청 시간이 초과되었습니다.";
         }
 

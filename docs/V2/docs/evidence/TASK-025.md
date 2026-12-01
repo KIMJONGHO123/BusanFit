@@ -34,6 +34,10 @@
 - `docs/V2/docs/09-diagnosis-contract.md` 1절: stops "1개 이상 10개 이하".
 - `apps/server/src/test/.../application/DiagnosisServiceTest.java`: 병렬성·순서·실패 순서·상한 테스트 4건 추가, 기존 구간 실패 테스트는 호출 순서 대신 구간 좌표로 응답을 지정하도록 수정(검증 내용 동일).
 - `apps/server/src/test/.../api/DiagnosisApiContractTest.java`: 11곳 400·외부 호출 없음, 10곳 정상 진단 1건 추가.
+- `apps/server/src/main/java/com/busanfit/global/external/PooledHttpRequestFactory.java`(③-1): Java 21 HttpClient 기반 요청 팩토리(연결 풀·keep-alive, HTTP/1.1 고정, 연결·응답 타임아웃 유지). `TmapConfig`·`TourApiConfig`가 사용한다.
+- `TmapClient`·`TourApiClient`(③-1): HttpClient의 `HttpTimeoutException`도 시간 초과 메시지로 분류.
+- `apps/server/src/test/java/com/busanfit/global/external/PooledHttpRequestFactoryTest.java`(③-1): 동시 20건 × 2묶음에서 새 팩토리는 연결 20개 이하를 재사용하고 이전 팩토리는 20개를 넘게 새로 만드는 것, HttpClient 응답 타임아웃이 TmapClient에서 시간 초과로 보고되는 것을 검증.
+- `apps/server/loadtest/run-matrix.sh`: 실행 후 setup_data 자동 제거, k6 콘솔 로그 위치 분리(`LOG_DIR`).
 - 이 Evidence.
 
 ## 6. Codex A 주요 판단
@@ -77,7 +81,7 @@
 3. 진단 전체 시간 예산: 병렬화 후 최악 응답이 타임아웃 2회 합으로 묶이므로 별도 예산 없이 시작하고, ③ 단계에서 대기열이 생길 때 재검토하는 안.
 4. ③ 단계 범위: 초당 호출 한도가 공식 확인되지 않았으므로 ② 측정의 동시 외부 호출 수를 보고 정한다(전역 동시 호출 상한 또는 하루 쿼터 대비 호출 수 절감). ② 결과와 함께 다시 보고한다.
 
-### ③ 범위 제안(② 측정 후, 개발자 결정 대기)
+### ③ 범위 제안(② 측정 후)
 
 ② 측정에서 초당 호출 한도가 아닌 **외부 연결 고갈**이 실제 문제로 확인되었다. 다음 순서로 측정하며 진행하는 안을 제안한다.
 
@@ -86,6 +90,7 @@
 
 ### 개발자 결정
 
+- 2026-12-02 개발자가 ③-1 연결 재사용부터 진행하도록 승인했다. ③-2 상한은 ③-1 측정 후 다시 보고한다.
 - 장소 수 상한 10곳(2026-12-01).
 - 2026-12-01 개발자가 1~3을 제안대로 승인: 11곳 이상 400·계약 반영, 외부 호출별 타임아웃 5s 유지, 진단 전체 시간 예산은 두지 않고 ③에서 재검토. 4는 ② 측정 후 보고한다.
 
@@ -94,6 +99,7 @@
 ### Unit · Integration · Architecture · Static Analysis
 
 - 결과: `apps/server`에서 `.gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 205건 중 194건 통과, 조건부(실제 API·MySQL) 11건 생략, 실패·오류 0건. ArchUnit 진단 의존 규칙과 main/test Checkstyle 포함.
+- ③-1 적용 후(2026-12-02): `.gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 208건 중 197건 통과, 조건부 11건 생략, 실패·오류 0건. 연결 재사용 테스트 클래스를 `--rerun-tasks`로 5회 반복 실행해 모두 통과했다.
 - 신규 테스트: `placeLookupsAndRouteLookupsEachRunConcurrently`(CyclicBarrier로 장소 3건·구간 3건이 동시에 도착해야 통과), `routesStayInVisitOrderWhenLaterSegmentsFinishFirst`, `firstFailingPlaceInVisitOrderDecidesTheErrorEvenIfALaterOneFailsFirst`, `moreThanTenStopsIsInputErrorBeforeAnyExternalCall`, API `elevenStopsAre400BeforeExternalCallsWhileTenStopsAreDiagnosed`.
 - 테스트 유효성 확인: 서비스만 origin/v2 직렬 구현으로 되돌려 `DiagnosisServiceTest`를 실행하면 병렬성 테스트 1건이 실패(9건 중 1 실패)하고, 병렬 구현으로 복원 후 통과함을 확인했다.
 

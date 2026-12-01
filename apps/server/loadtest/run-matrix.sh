@@ -10,7 +10,8 @@ STAGE="${STAGE:?STAGE 이름 필요}"
 PROFILES="${PROFILES:-real slow timeout}"
 STOPS_LIST="${STOPS_LIST:-3 6 10}"
 USERS_LIST="${USERS_LIST:-1 20 50}"
-mkdir -p "$OUT"
+LOG_DIR="${LOG_DIR:-$OUT}"   # k6 콘솔 로그는 JSON과 중복이므로 Evidence 밖에 둘 수 있다.
+mkdir -p "$OUT" "$LOG_DIR"
 here="$(cd "$(dirname "$0")" && pwd)"
 
 for profile in $PROFILES; do
@@ -22,9 +23,11 @@ for profile in $PROFILES; do
       curl -s "$STUB_URL/__reset" > /dev/null
       "$K6" run --quiet --no-color -e BASE_URL="$BASE_URL" -e STOPS="$stops" -e USERS="$users" \
         -e DURATION="$duration" -e PLACE_IDS="$PLACE_IDS" \
-        --summary-export "$OUT/$label.json" "$here/diagnosis-load.js" > "$OUT/$label.log" 2>&1 || true
+        --summary-export "$OUT/$label.json" "$here/diagnosis-load.js" > "$LOG_DIR/$label.log" 2>&1 || true
       curl -s "$STUB_URL/__stats" > "$OUT/$label.stub.json"
       echo "done $label"
     done
   done
 done
+# setup_data(로컬 측정 계정 토큰)는 커밋하지 않는다.
+node "$here/strip-setup-data.mjs" "$OUT"
