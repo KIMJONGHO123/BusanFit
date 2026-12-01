@@ -21,24 +21,32 @@ import com.busanfit.global.external.tmap.dto.TmapCarRouteResult;
 import com.busanfit.global.external.tmap.dto.TmapRouteCoordinate;
 import com.busanfit.global.security.JwtProvider;
 import com.busanfit.user.User;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class DiagnosisApiContractTest {
     @Autowired private MockMvc mvc;
     @Autowired private JwtProvider jwt;
+    @Autowired private JdbcTemplate jdbc;
     @MockitoBean private TourismPort tourism;
     @MockitoBean private TmapClient tmap;
     private String token;
@@ -154,6 +162,118 @@ class DiagnosisApiContractTest {
             diagnose(body).andExpect(status().isBadRequest());
             verifyNoInteractions(tourism, tmap);
         }
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Sql(statements = {
+        "CREATE TABLE tourapi_place(content_id VARCHAR,name VARCHAR,address VARCHAR,latitude DOUBLE,longitude DOUBLE,region_code VARCHAR,details VARCHAR,field_status VARCHAR)",
+        "CREATE TABLE place_link(content_id VARCHAR,uc_seq VARCHAR,status VARCHAR)",
+        "CREATE TABLE busan_attraction(uc_seq VARCHAR,region_code VARCHAR,details VARCHAR,field_status VARCHAR)"
+    })
+    @Sql(statements = {"DROP TABLE place_link", "DROP TABLE busan_attraction", "DROP TABLE tourapi_place"},
+            executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+    private @interface StoredPlaceTables { }
+
+    @Test
+    @StoredPlaceTables
+    void storedClosureReachesApiAndOnlyAnActiveLocalLinkCanContradictIt() throws Exception {
+        var now = java.time.Instant.now().minusSeconds(1);
+        String states = """
+                {"closedDays":{"state":"VALUE","checkedAt":"%s"},"hoursText":{"state":"VALUE","checkedAt":"%s"}}
+                """.formatted(now, now);
+        jdbc.update("INSERT INTO tourapi_place VALUES ('1997221','관광지','주소',35,129,'26',?,?)",
+                "{\"closedDays\":\"매주 월요일\",\"hoursText\":\"09:00~18:00\"}", states);
+        jdbc.update("INSERT INTO busan_attraction VALUES ('2','26',?,?)", "{\"closedDays\":\"연중무휴\"}", states);
+        when(tourism.findPlace(anyString())).thenReturn(known(new DiagnosisContext.Place("관광지", COORDINATE,
+                known("26"), "주소")));
+        diagnose(request()).andExpect(status().isOk()).andExpect(jsonPath("$.decision").value("ADJUSTMENT_REQUIRED"))
+                .andExpect(jsonPath("$.ruleResults[?(@.ruleId=='OPERATING_HOURS' && @.outcome=='ADJUSTMENT_REQUIRED')]").isNotEmpty());
+        jdbc.update("INSERT INTO place_link VALUES ('1997221','2','CONNECTED')");
+        diagnose(request()).andExpect(status().isOk()).andExpect(jsonPath("$.decision").value("POSSIBLE"))
+                .andExpect(jsonPath("$.coverage[?(@.ruleId=='OPERATING_HOURS' && @.evaluationStatus=='UNVERIFIABLE')]").isNotEmpty());
+        jdbc.update("UPDATE tourapi_place SET latitude=35.00001");
+        diagnose(request()).andExpect(status().isOk()).andExpect(jsonPath("$.decision").value("ADJUSTMENT_REQUIRED"));
+        jdbc.update("UPDATE tourapi_place SET latitude=35");
+        jdbc.update("UPDATE place_link SET status='REVIEW_REQUIRED'");
+        diagnose(request()).andExpect(status().isOk()).andExpect(jsonPath("$.decision").value("ADJUSTMENT_REQUIRED"));
+    }
+
+    @StoredPlaceTables
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "매주 월요일 | 휴관 예외 | 12월 7일 정상 운영 | UNVERIFIABLE | PASS | POSSIBLE",
+        "연중무휴 | 한국어안내서비스 | [숲 해설]- 운영기간 4월~10월 월요일~토요일- 10:00~12:00 / 13:00~15:00 | EVALUATED | PASS | POSSIBLE",
+        "매주 월요일 | 한국어안내서비스 | [숲 해설] 10:00~12:00. 단 전시원은 12월 7일 정상 운영 | UNVERIFIABLE | PASS | POSSIBLE",
+        "매주 월요일 | 입장 안내 | 입장 마감 11:00 | EVALUATED | PASS | ADJUSTMENT_REQUIRED",
+        "연중무휴 | 운영시간 변경 | 12월 7일 단축 운영 09:00~12:00 | EVALUATED | UNKNOWN | POSSIBLE",
+        "매주 월요일 | 개방시간 변경 | 12월 7일(월) 10:00~16:00 | UNVERIFIABLE | UNKNOWN | POSSIBLE",
+        "매주 월요일 | 특별 개방 | 12월 1일, 7일 10:00~16:00 | UNVERIFIABLE | UNKNOWN | POSSIBLE",
+        "매주 월요일 | 특별 개방 | 월 및 수요일 특별 개방 | UNVERIFIABLE | PASS | POSSIBLE",
+        "매주 월요일 | 특별 개방 | 화요일 제외 매일 특별 개방 | UNVERIFIABLE | PASS | POSSIBLE",
+        "연중무휴 | 입장료 | [주말/공휴일] 일반 18,000원 | EVALUATED | PASS | POSSIBLE",
+        "연중무휴 | 시설이용료 | 찜질방 주말, 공휴일, 평일 21:00 이후 13,000원 | EVALUATED | PASS | POSSIBLE",
+        "매주 월요일 | 입장료 | 공휴일 18,000원. 단 12월 7일 정상 운영 | UNVERIFIABLE | PASS | POSSIBLE",
+        "연중무휴 | 입장료 | 공휴일 18,000원. 단 설 당일 휴관 | UNVERIFIABLE | PASS | POSSIBLE",
+        "매주 월요일 | 운영 안내 | 공휴일 개방 | UNVERIFIABLE | PASS | POSSIBLE"
+    })
+    void evaluatesNotesOnlyAgainstAffectedVisitConditions(String closed, String title, String body,
+            String closedStatus, String hours, String decision) throws Exception {
+        var now = java.time.Instant.now().minusSeconds(1);
+        var metadata = Map.of("state", "VALUE", "checkedAt", now.toString());
+        var json = new ObjectMapper();
+        String details = json.writeValueAsString(Map.of("closedDays", closed, "hoursText", "상시 개방",
+                "additionalInformation", List.of(Map.of("name", title, "text", body))));
+        String states = json.writeValueAsString(Map.of("closedDays", metadata, "hoursText", metadata,
+                "additionalInformation", metadata));
+        jdbc.update("INSERT INTO tourapi_place VALUES ('1997221','관광지','주소',35,129,'26',?,?)", details, states);
+        when(tourism.findPlace(anyString())).thenReturn(known(new DiagnosisContext.Place("관광지", COORDINATE,
+                known("26"), "주소")));
+        var response = diagnose(request().replace("2026-10-26", "2026-12-07").replace("09:00", "11:58")
+                .replace("13:00", "16:00").replace("\"plannedStaySeconds\"", "\"plannedVisitTime\":\"12:00\",\"plannedStaySeconds\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.decision").value(decision))
+                .andExpect(jsonPath("$.ruleResults[?(@.condition=='CLOSED_DAY' && @.evaluationStatus=='"
+                        + closedStatus + "')]").isNotEmpty())
+                .andExpect(jsonPath("$.ruleResults[?(@.condition=='HOURS' && @.evaluationStatus=='"
+                        + ("PASS".equals(hours) ? "EVALUATED" : "UNVERIFIABLE") + "')]").isNotEmpty());
+        response.andExpect(jsonPath("$.ruleResults[?(@.condition=='OTHER_LIMIT')]")
+                .value(org.hamcrest.Matchers.hasSize(title.equals("입장 안내") ? 1 : 0)));
+    }
+
+    @StoredPlaceTables
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "구덕문화공원 | - 하절기(3월~10월) 09:00~18:00- 동절기(11월~2월) 09:00~17:00 | 화~일요일 09:00 ~ 17:00 | ADJUSTMENT_REQUIRED",
+        "삼진어묵 체험·역사과학관 | 09:00~18:00 (휴게시간 12:00~13:00)※ 사전 예약제 운영 (전달 첫째 주 화요일 오전 9시 예약 오픈) | | ADJUSTMENT_REQUIRED",
+        "자료 | 월요일 09:00 예약 접수 / 일반 관람 10:00~18:00 | | ADJUSTMENT_REQUIRED",
+        "자료 | 예약 접수: 매주 월요일 09:00 / 일반 관람 10:00~18:00 | | ADJUSTMENT_REQUIRED",
+        "자료 | 12월 14일(월) 특별 개방 10:00~16:00 | | ADJUSTMENT_REQUIRED",
+        "자료 | 12월 1일, 7일 특별 개방 10:00~16:00 | | UNVERIFIABLE",
+        "자료 | 토~월요일 09:00~17:00 | | UNVERIFIABLE",
+        "자료 | 월 및 수요일 특별 개방 | | UNVERIFIABLE",
+        "자료 | 화요일 제외 매일 특별 개방 | | UNVERIFIABLE",
+        "자료 | 화요일 09:00 예약 오픈 ※ 12월 7일 특별 개방 10:00~16:00 | | UNVERIFIABLE"
+    })
+    void mondayClosureIsQualifiedOnlyByOpeningForThatVisit(String name, String hours, String localHours,
+                                                            String expected) throws Exception {
+        var json = new ObjectMapper();
+        var at = Map.of("state", "VALUE", "checkedAt", java.time.Instant.now().minusSeconds(1).toString());
+        String states = json.writeValueAsString(Map.of("closedDays", at, "hoursText", at));
+        String details = json.writeValueAsString(Map.of("closedDays", "매주 월요일", "hoursText", hours));
+        jdbc.update("INSERT INTO tourapi_place VALUES ('1997221',?,'주소',35,129,'26',?,?)", name, details, states);
+        if (localHours != null) {
+            jdbc.update("INSERT INTO busan_attraction VALUES ('2','26',?,?)",
+                    json.writeValueAsString(Map.of("closedDays", "매주 월요일", "hoursText", localHours)), states);
+            jdbc.update("INSERT INTO place_link VALUES ('1997221','2','CONNECTED')");
+        }
+        when(tourism.findPlace(anyString())).thenReturn(known(new DiagnosisContext.Place(name, COORDINATE,
+                known("26"), "주소")));
+        boolean closed = expected.equals("ADJUSTMENT_REQUIRED");
+        diagnose(request().replace("2026-10-26", "2026-12-07")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.decision").value(closed ? "ADJUSTMENT_REQUIRED" : "POSSIBLE"))
+                .andExpect(jsonPath("$.ruleResults[?(@.condition=='CLOSED_DAY' && "
+                        + (closed ? "@.outcome=='ADJUSTMENT_REQUIRED'" : "@.evaluationStatus=='UNVERIFIABLE'") + ")]").isNotEmpty())
+                .andExpect(jsonPath("$.ruleResults[?(@.condition=='HOURS' && @.evaluationStatus=='UNVERIFIABLE')]").isNotEmpty());
     }
 
     private ResultActions diagnose(String body) throws Exception {

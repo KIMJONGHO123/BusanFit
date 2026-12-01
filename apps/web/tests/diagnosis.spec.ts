@@ -5,6 +5,26 @@ import { formatDuration, parseDiagnosis } from '../src/features/diagnosis/diagno
 import { cautionDiagnosis, diagnosisFixture, fixturePlace, unknownDiagnosis } from './diagnosis-fixtures'
 
 const endpoint = '**/api/v2/planner/diagnose'
+test('operating closure and unverifiable hours remain visible for the same visit', async ({ page }) => {
+  const result = diagnosisFixture({ decision: 'ADJUSTMENT_REQUIRED' })
+  const hours = result.ruleResults[1]
+  hours.reason = '운영시간 · 입장 마감을 확인하지 못했습니다.'
+  const closure = '휴무일 · 한국관광공사 매주 일요일 · 방문일이 휴무일입니다.'
+  result.ruleResults.push({ ...hours, condition: 'CLOSED_DAY', evaluationStatus: 'EVALUATED',
+    outcome: 'ADJUSTMENT_REQUIRED', reason: closure, adjustment: '방문 날짜를 변경해 주세요.' })
+  result.coverage = result.ruleResults.map(({ ruleId, scope, target, evaluationStatus, reason }) =>
+    ({ ruleId, scope, target, evaluationStatus, reason }))
+  result.dataReferences.push({ kind: 'OPERATING_HOURS', source: '한국관광공사', targetId: fixturePlace.id,
+    confirmed: true, checkedAt: result.diagnosedAt, limitation: null })
+  await diagnose(page, result)
+  await expect(page.getByTestId('diagnosis-verdict')).toContainText('일정을 조금 조정해 주세요')
+  await expect(page.getByTestId('verification-status')).toContainText('일부 확인')
+  await expect(page.locator('.finding-list').getByText(closure)).toBeVisible()
+  await expect(page.locator('.finding-list').getByText(hours.reason)).toBeVisible()
+  await page.getByText('전체 진단 항목과 데이터 출처', { exact: true }).click()
+  await expect(page.getByText('한국관광공사 · 운영정보', { exact: true })).toBeVisible()
+})
+
 test('contract rejects missing verification, invalid timing, geometry, targets and contradictory safety claims', () => {
   expect(parseDiagnosis(diagnosisFixture(), [fixturePlace.id]).decision).toBe('POSSIBLE')
   expect(parseDiagnosis(unknownDiagnosis(), [fixturePlace.id]).verificationStatus).toBe('UNKNOWN')

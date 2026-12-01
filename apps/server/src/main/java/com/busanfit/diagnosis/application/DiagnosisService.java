@@ -1,11 +1,13 @@
 package com.busanfit.diagnosis.application;
 
+import com.busanfit.diagnosis.application.port.OperatingInfoPort;
 import com.busanfit.diagnosis.application.port.TourismPort;
 import com.busanfit.diagnosis.application.port.TravelTimePort;
 import com.busanfit.diagnosis.domain.DiagnosisContext;
 import com.busanfit.diagnosis.domain.DiagnosisEngine;
 import com.busanfit.diagnosis.domain.DiagnosisResult;
 import com.busanfit.diagnosis.domain.Evidence;
+import com.busanfit.diagnosis.domain.OperatingInfo;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -18,8 +20,11 @@ public class DiagnosisService {
     private final TravelTimePort travel;
     private final DiagnosisEngine engine;
     private final Clock clock;
+    private final OperatingInfoPort operatingInfo;
 
-    public DiagnosisService(TourismPort tourism, TravelTimePort travel, DiagnosisEngine engine, Clock diagnosisClock) {
+    public DiagnosisService(TourismPort tourism, TravelTimePort travel, DiagnosisEngine engine, Clock diagnosisClock,
+                            OperatingInfoPort operatingInfo) {
+        this.operatingInfo = operatingInfo;
         this.tourism = tourism;
         this.travel = travel;
         this.engine = engine;
@@ -28,6 +33,7 @@ public class DiagnosisService {
 
     public DiagnosisResult diagnose(DiagnosisCommand request) {
         var input = new DiagnosisInputValidator().validate(request);
+        var assessedAt = clock.instant();
         // Resolve every place first: a confirmed nonexistent ID must fail before paid route calls.
         var places = input.stops().stream().map(s -> tourism.findPlace(s.placeId())).toList();
         var stops = new ArrayList<DiagnosisContext.Stop>();
@@ -42,7 +48,9 @@ public class DiagnosisService {
                     : travel.findRoute(from, to);
             stops.add(new DiagnosisContext.Stop(requested.placeId(), requested.visitTime(), requested.staySeconds(),
                     requested.activitySeconds(), place, Evidence.unavailable("UNSUPPORTED", null,
-                    "권장 총체류시간의 근거와 활동 포함 범위를 확인하지 못했습니다.")));
+                    "권장 총체류시간의 근거와 활동 포함 범위를 확인하지 못했습니다."),
+                    place.confirmed() ? operatingInfo.find(requested.placeId(), place.value(), assessedAt)
+                            : OperatingInfo.missing()));
             segments.add(new DiagnosisContext.Segment("segment-" + i,
                     i == 0 ? "DEPARTURE" : input.stops().get(i - 1).placeId(), requested.placeId(), route));
             from = to;

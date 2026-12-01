@@ -42,7 +42,7 @@ public final class DiagnosisEngine {
         return new DiagnosisResult(UUID.randomUUID().toString(), decision, verification,
                 decision + " · " + verification + (verification == VerificationStatus.VERIFIED
                         ? ": 적용 대상 항목을 확인했습니다." : ": 확인하지 못한 항목과 지원 범위를 함께 확인해 주세요."),
-                schedule, results, coverage, OffsetDateTime.now(clock), references(context));
+                schedule, results, coverage, OffsetDateTime.now(clock), references(context, schedule, results));
     }
 
     private VerificationStatus verification(List<RuleResult> results) {
@@ -63,7 +63,7 @@ public final class DiagnosisEngine {
                 ? DiagnosisDecision.CAUTION : DiagnosisDecision.POSSIBLE;
     }
 
-    private List<DiagnosisResult.DataReference> references(DiagnosisContext context) {
+    private List<DiagnosisResult.DataReference> references(DiagnosisContext context, DiagnosisSchedule schedule, List<RuleResult> results) {
         var references = new ArrayList<DiagnosisResult.DataReference>();
         for (var stop : context.stops()) {
             references.add(reference("PLACE", stop.placeId(), stop.place()));
@@ -74,6 +74,26 @@ public final class DiagnosisEngine {
         }
         for (var segment : context.segments()) {
             references.add(reference("ROUTE", segment.segmentId(), segment.route()));
+        }
+        for (var result : results) {
+            if (!result.ruleId().equals("OPERATING_HOURS")) {
+                continue;
+            }
+            var stop = context.stops().get(result.target().stopIndex());
+            var observations = stop.operatingInfo().observations().isEmpty() ? List.<OperatingInfo.Observation>of()
+                    : OperatingHoursRule.observationsFor(OperatingInfo.Condition.valueOf(result.condition()),
+                            stop.operatingInfo(), context.start().toLocalDate(), schedule.stops().get(result.target().stopIndex()));
+            if (observations.isEmpty()) {
+                references.add(new DiagnosisResult.DataReference("OPERATING_HOURS", stop.placeId(),
+                        "수집 운영정보", null, false, result.reason()));
+            }
+            for (var observation : observations) {
+                var at = observation.checkedAt();
+                boolean confirmed = result.evaluationStatus() == EVALUATED;
+                references.add(new DiagnosisResult.DataReference("OPERATING_HOURS", stop.placeId(),
+                        observation.source(), at == null ? null : at.atOffset(java.time.ZoneOffset.UTC),
+                        confirmed, confirmed ? null : result.reason()));
+            }
         }
         return List.copyOf(references);
     }

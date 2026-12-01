@@ -84,7 +84,8 @@ public class TourApiTourismAdapter implements TourismPort {
             Evidence<String> region = regionCode.matches("[0-9]{2}")
                     ? Evidence.known(regionCode, "TourAPI", checkedAt)
                     : Evidence.unavailable("TourAPI", checkedAt, "법정동 시도코드를 확인하지 못했습니다.");
-            return Evidence.known(new Place(item.path("title").asText(), coordinate, region), "TourAPI", checkedAt);
+            return Evidence.known(new Place(item.path("title").asText(), coordinate, region,
+                    item.path("addr1").asText("")), "TourAPI", checkedAt);
         } catch (IllegalArgumentException e) {
             return unavailable("관광지의 유효한 좌표를 확인하지 못했습니다.");
         }

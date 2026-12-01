@@ -16,7 +16,11 @@ public record DiagnosisContext(OffsetDateTime start, OffsetDateTime end, Coordin
         }
     }
 
-    public record Place(String name, Coordinate coordinate, Evidence<String> region) {
+    public record Place(String name, Coordinate coordinate, Evidence<String> region, String address) {
+        public Place(String name, Coordinate coordinate, Evidence<String> region) {
+            this(name, coordinate, region, null);
+        }
+
         public Place {
             if (name == null || name.isBlank()) {
                 throw new IllegalArgumentException("장소 이름이 필요합니다.");
@@ -27,8 +31,16 @@ public record DiagnosisContext(OffsetDateTime start, OffsetDateTime end, Coordin
     }
 
     public record Stop(String placeId, OffsetDateTime plannedVisitTime, long plannedStaySeconds,
-                       long activitySeconds, Evidence<Place> place, Evidence<Long> recommendedTotalStaySeconds) {
+                       long activitySeconds, Evidence<Place> place, Evidence<Long> recommendedTotalStaySeconds,
+                       OperatingInfo operatingInfo) {
+        public Stop(String placeId, OffsetDateTime plannedVisitTime, long plannedStaySeconds,
+                    long activitySeconds, Evidence<Place> place, Evidence<Long> recommendedTotalStaySeconds) {
+            this(placeId, plannedVisitTime, plannedStaySeconds, activitySeconds, place, recommendedTotalStaySeconds,
+                    OperatingInfo.missing());
+        }
+
         public Stop {
+            Objects.requireNonNull(operatingInfo);
             Objects.requireNonNull(recommendedTotalStaySeconds);
             if (placeId == null || placeId.isBlank() || plannedStaySeconds <= 0 || activitySeconds < 0
                     || (recommendedTotalStaySeconds.confirmed() && recommendedTotalStaySeconds.value() <= 0)) {

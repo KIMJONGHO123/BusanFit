@@ -30,7 +30,7 @@ public final class CoreRules {
     public static List<DiagnosisRule> national(Policy policy) {
         return List.of(new Travel(), new FixedVisit(), new Conflict(), new EndTime(), new Stay(),
                 new Remaining(policy), new TravelRatio(policy), new RegionApplicability(),
-                new Unsupported("OPERATING_HOURS", RuleScope.national(), IMPORTANT, "운영정보 연동·해석 미지원"),
+                new OperatingHoursRule(),
                 new Unsupported("WEATHER", RuleScope.national(), IMPORTANT, "날씨 연동·위험 임계값 미정"));
     }
 

@@ -24,7 +24,8 @@ import org.junit.jupiter.api.Test;
 class DiagnosisServiceTest {
     private final TourismPort tourism = mock(TourismPort.class);
     private final TravelTimePort travel = mock(TravelTimePort.class);
-    private final DiagnosisService service = new DiagnosisService(tourism, travel, engine(), CLOCK);
+    private final DiagnosisService service = new DiagnosisService(tourism, travel, engine(), CLOCK,
+            (id, place, at) -> com.busanfit.diagnosis.domain.OperatingInfo.missing());
 
     @Test
     void laterRouteLookupContinuesAfterFirstRouteFailureWithoutFabricatingTimeline() {
