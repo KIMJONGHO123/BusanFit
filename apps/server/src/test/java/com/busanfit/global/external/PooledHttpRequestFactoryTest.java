@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutionException;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,14 +55,14 @@ class PooledHttpRequestFactoryTest {
     }
 
     @Test
-    void concurrentBatchesReuseConnectionsInsteadOfOpeningNewOnes() {
+    void concurrentBatchesReuseConnectionsInsteadOfOpeningNewOnes() throws Exception {
         int connections = connectionsForTwoConcurrentBatches(PooledHttpRequestFactory.create(Duration.ofSeconds(5)));
         // 두 번째 묶음은 첫 묶음의 연결을 다시 쓴다.
         assertThat(connections).isLessThanOrEqualTo(CONCURRENT);
     }
 
     @Test
-    void previousFactoryOpenedNewConnectionsBeyondItsKeepAliveCache() {
+    void previousFactoryOpenedNewConnectionsBeyondItsKeepAliveCache() throws Exception {
         // 회귀 근거: 이전 팩토리는 유휴 연결을 호스트당 5개만 보관해 두 번째 묶음에서 새 연결을 다시 만든다.
         var previous = new SimpleClientHttpRequestFactory();
         previous.setConnectTimeout(Duration.ofSeconds(5));
@@ -79,12 +80,17 @@ class PooledHttpRequestFactoryTest {
                 .isInstanceOf(TmapApiException.class).hasMessageContaining("시간이 초과");
     }
 
-    private int connectionsForTwoConcurrentBatches(ClientHttpRequestFactory factory) {
+    private int connectionsForTwoConcurrentBatches(ClientHttpRequestFactory factory)
+            throws InterruptedException, ExecutionException {
         var client = RestClient.builder().baseUrl(baseUrl()).requestFactory(factory).build();
         for (int batch = 0; batch < 2; batch++) {
             try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-                IntStream.range(0, CONCURRENT).forEach(i -> executor.submit(
-                        () -> client.get().uri("/ping").retrieve().body(String.class)));
+                var requests = IntStream.range(0, CONCURRENT)
+                        .mapToObj(i -> executor.submit(() -> client.get().uri("/ping").retrieve().body(String.class)))
+                        .toList();
+                for (var request : requests) {
+                    assertThat(request.get()).isEqualTo("{}");
+                }
             }
         }
         return clientPorts.size();
