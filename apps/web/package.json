@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint . --max-warnings 0",
     "test": "playwright test",
+    "test:contract": "playwright test --config playwright.contract.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b"
   },

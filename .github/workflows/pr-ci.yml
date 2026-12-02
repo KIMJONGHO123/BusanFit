@@ -1,0 +1,68 @@
+name: PR CI
+on:
+  pull_request:
+    branches: [v2]
+
+permissions:
+  contents: read
+
+env:
+  PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  server:
+    name: Server check
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-ci
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Gradle check with MySQL
+        working-directory: apps/server
+        env:
+          BUSANFIT_PLACE_MYSQL_TEST: '1'
+          DB_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/mysql?sslMode=DISABLED&allowPublicKeyRetrieval=true
+          DB_USERNAME: root
+          DB_PASSWORD: disposable-ci
+        run: bash gradlew --no-daemon check
+      - name: Report tests and require MySQL execution
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/report_tests.py server apps/server/build/test-results/test
+
+  web:
+    name: Web build lint contracts
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run test:contract -- --reporter=list,junit
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ runner.temp }}/contracts/results.xml
+      - name: Report contract tests
+        if: ${{ !cancelled() }}
+        run: python3 ../../.github/scripts/report_tests.py web "$RUNNER_TEMP/contracts"
