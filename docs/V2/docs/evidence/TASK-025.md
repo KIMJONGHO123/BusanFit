@@ -103,6 +103,7 @@
 
 - 결과: `apps/server`에서 `.\gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 205건 중 194건 통과, 조건부(실제 API·MySQL) 11건 생략, 실패·오류 0건. ArchUnit 진단 의존 규칙과 main/test Checkstyle 포함.
 - ③-1 적용 후(2026-12-02): `.\gradlew.bat check` BUILD SUCCESSFUL. JUnit XML 208건 중 197건 통과, 조건부 11건 생략, 실패·오류 0건. 연결 재사용 테스트 클래스를 `--rerun-tasks`로 5회 반복 실행해 모두 통과했다.
+- 최신 `origin/v2` merge 후(2026-12-02, `09decca`): `.\gradlew.bat check --rerun-tasks` BUILD SUCCESSFUL. JUnit XML 208건 중 197건 통과, 조건부 11건 생략, 실패·오류 0건. merge로 들어온 변경은 TASK-024의 `AGENTS.md`·`05-development-workflow.md`·`evidence/TASK-024.md` 세 문서이며 충돌은 없었다.
 - 신규 테스트: `placeLookupsAndRouteLookupsEachRunConcurrently`(CyclicBarrier로 장소 3건·구간 3건이 동시에 도착해야 통과), `routesStayInVisitOrderWhenLaterSegmentsFinishFirst`, `firstFailingPlaceInVisitOrderDecidesTheErrorEvenIfALaterOneFailsFirst`, `moreThanTenStopsIsInputErrorBeforeAnyExternalCall`, API `elevenStopsAre400BeforeExternalCallsWhileTenStopsAreDiagnosed`.
 - 테스트 유효성 확인: 서비스만 origin/v2 직렬 구현으로 되돌려 `DiagnosisServiceTest`를 실행하면 병렬성 테스트 1건이 실패(9건 중 1 실패)하고, 병렬 구현으로 복원 후 통과함을 확인했다.
 
@@ -282,4 +283,9 @@
 - `2e55466` docs: 병렬화 후 측정과 외부 연결 고갈 발견 기록
 - `624adf5` fix: 외부 API 호출 연결 재사용으로 병렬 진단의 연결 고갈 해소 — 코드 최종 검증 SHA(`gradlew check` 208건 중 197 통과·11 생략·실패 0)
 - `0630a4e` docs: 연결 재사용 후 측정 결과 기록
-- 이 Evidence·측정 도구 README 최종 정리 커밋과 PR 번호는 PR 본문에 기록한다.
+- `3f25a4a` docs: TASK-025 Evidence 최종 정리와 측정 도구 README
+- `09decca` 최신 `origin/v2`(PR #1 병합 `f6f946d`) merge — merge 후 코드 검증 SHA(`gradlew check --rerun-tasks` 208건 중 197 통과·11 생략·실패 0)
+
+[PR #2](https://github.com/KIMJONGHO123/BusanFit/pull/2)는 `task/025-diagnosis-latency`에서 `v2`로 병합하는 PR이다. 측정 ①·②·③-1의 코드 기준은 각각 origin/v2 직렬 구현, `2bd9fd6`, `624adf5`다. `624adf5` 이후 `09decca`까지 서버 코드 변경은 없다.
+
+Codex B 독립 리뷰 대상은 `09decca`에 이 Evidence 갱신 커밋을 더한 PR #2 HEAD다. 이 갱신 커밋의 변경 파일은 `docs/V2/docs/evidence/TASK-025.md` 하나이며, 리뷰 대상 SHA는 푸시 후 개발자에게 전달한다.
