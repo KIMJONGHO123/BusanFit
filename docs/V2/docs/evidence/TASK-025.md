@@ -1,6 +1,6 @@
 # TASK-025 Evidence
 
-상태: **Codex B APPROVE · 개발자 최종 확인 대기**.
+상태: **Codex B APPROVE · 개발자 최종 확인 완료 · 병합 대기**.
 
 ## 1. Task ID
 
@@ -280,7 +280,7 @@ PR #2의 `28cfdcee1471480aec52f9dd866ba592baf2bdb1`에 대한 독립 재리뷰 �
 - [x] Evaluation (로컬·실측 지연 기반 스텁 부하 측정 ①·②·③-1)
 - [x] Invariant Check
 - [x] Codex B Review
-- [ ] Developer Final Check
+- [x] Developer Final Check
 
 ## 13. Commit
 
@@ -295,4 +295,4 @@ PR #2의 `28cfdcee1471480aec52f9dd866ba592baf2bdb1`에 대한 독립 재리뷰 �
 
 [PR #2](https://github.com/KIMJONGHO123/BusanFit/pull/2)는 `task/025-diagnosis-latency`에서 `v2`로 병합하는 PR이다. 측정 ①·②·③-1의 코드 기준은 각각 origin/v2 직렬 구현, `2bd9fd6`, `624adf5`다. `624adf5` 이후 `09decca`까지 서버 코드 변경은 없다.
 
-수정 검증 SHA는 `e74aa054e0222a8d67ce6442829c821875772b0b`, 재리뷰 승인 SHA는 `28cfdcee1471480aec52f9dd866ba592baf2bdb1`이다. 검증 후 승인까지의 변경은 TASK-025 Evidence 한 파일이다. 승인 후에는 이 재리뷰 결과를 기록하는 커밋 하나만 추가하며, 그 변경 파일도 `docs/V2/docs/evidence/TASK-025.md` 하나다.
+수정 검증 SHA는 `e74aa054e0222a8d67ce6442829c821875772b0b`, 재리뷰 승인 SHA는 `28cfdcee1471480aec52f9dd866ba592baf2bdb1`이다. 검증 후 승인까지의 변경은 TASK-025 Evidence 한 파일이다. 개발자는 재리뷰 결과가 기록된 `b48c917`을 최종 확인했다. 승인 후 추가된 재리뷰 기록 커밋과 개발자 최종 확인 기록 커밋은 각각 `docs/V2/docs/evidence/TASK-025.md` 한 파일만 변경했다.
