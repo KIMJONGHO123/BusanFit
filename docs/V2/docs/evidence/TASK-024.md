@@ -44,6 +44,8 @@ PR #1의 `6ca889f`에 대한 수동 독립 리뷰 결과는 `CHANGES_REQUIRED`�
 
 Codex B는 `5ce34ca`에서 이전 지적이 해소됐음을 확인했다. 재검토 결과는 **APPROVE**다.
 
+Codex B는 개발자 추가 수정을 반영한 `fe5239c`를 재리뷰했다. 11절의 기록이 실제 변경과 일치하고 두 절차 문서의 리뷰·병합 규칙이 일치함을 확인했다. 재리뷰 결과는 **APPROVE**다.
+
 ## 11. Review 이후 수정사항
 
 - **Codex B 지적 반영 (`5ce34ca`)** — 13절에 리뷰 대상 `6ca889f`를 명시하고 해당 커밋의 검증 결과를 12절에 기록했다.
@@ -56,8 +58,9 @@ Codex B는 `5ce34ca`에서 이전 지적이 해소됐음을 확인했다. 재검
 
 `6ca889f`에서 `5ce34ca`까지 변경된 범위는 이 Evidence의 10~13절뿐이며, `git diff --check origin/v2...5ce34ca`도 통과했다. `git diff --name-only 5ce34ca..87f93d8`로 재검토 결과 기록 커밋이 이 Evidence 파일만 변경했음을 확인했다.
 
-현재 상태는 개발자 추가 수정에 대한 **Codex B 재리뷰 대기**다.
+`git diff --check origin/v2...fe5239c`는 통과했다. 마지막 리뷰 SHA인 `fe5239c` 이후 이번 승인 기록 커밋의 변경 파일은 `docs/V2/docs/evidence/TASK-024.md` 하나다. 개발자의 최종 확인 및 병합 승인 대기.
 
 ## 13. Commit / PR
 
 [PR #1](https://github.com/KIMJONGHO123/BusanFit/pull/1)은 `task/024-pr-workflow`에서 `v2`로 병합하는 PR이다. 최초 절차 변경 커밋은 `077fe88`이다. 최초 독립 리뷰 대상은 A·C 공통 작업 브랜치 절차를 반영한 `6ca889f`이며, 재검토 대상은 리뷰 지적을 반영한 `5ce34ca`다.
+개발자 추가 수정까지 포함한 마지막 검증·리뷰 대상은 `fe5239c`다.
