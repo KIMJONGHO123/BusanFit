@@ -58,6 +58,8 @@ DiagnosisEvaluationTest 22/22 통과. 기존 Evaluation은 서버 Gradle check�
 
 `922184480fc2642cca4221cd1fd18992a50f7e53`의 독립 리뷰 결과는 **CHANGES_REQUIRED**였다. 낮은 중요도 지적 1건으로, 6절에서 테스트 생략으로 서버 검사가 실패하는 범위를 명시하도록 요청했다.
 
+Codex B는 `10e800b7bdc2f245548a32ee4c6c2331f9d90bf1`을 읽기 전용으로 재검토했다. 6절의 생략 처리 범위가 검사 스크립트 및 8절의 실시간 API 테스트 2건 생략 기록과 일치해 이전 지적이 해소됐다. 재리뷰 결과는 **APPROVE**다.
+
 ## 11. Review 이후 수정사항
 
 `.github/scripts/report_tests.py`의 서버 실패 조건과 8절의 실행 결과를 대조해 지적을 수용했다. 6절에 전체 서버 테스트의 실패 조건, `PlaceImportMySqlTest`의 필수 실행 조건, 실시간 API 테스트의 생략 처리를 명시했다.
@@ -71,7 +73,9 @@ DiagnosisEvaluationTest 22/22 통과. 기존 Evaluation은 서버 Gradle check�
 - 00:23:28, PR #3에서 관측한 `Server check`와 `Web build lint contracts`를 같은 ruleset의 필수 상태 검사로 추가했다. 두 검사 모두 GitHub Actions 앱 ID `15368`로 제한했다. 최신 base 반영 강제 옵션은 꺼져 있다. 유효 브랜치 규칙과 `gh pr checks 3 --required`에서 두 이름을 확인했다.
 - 00:23:44, 같은 시험 커밋을 다시 직접 푸시했다. GitHub가 PR 필수 및 `2 of 2 required status checks are expected.`를 함께 반환했다(`GH013`, 종료 코드 1). 두 시험 모두 전후 `git ls-remote origin refs/heads/v2` 결과는 `51adedcc81a74ca88380db3e6e31c83ead9020e8`이었다.
 
-독립 리뷰 대상 `9221844`에서 서버·웹 필수 검사와 웹 계약 테스트 7건이 통과했다. 해당 리뷰 이후 수정 커밋의 변경 파일은 이 Evidence 하나다. 수정 내용에 대한 개발자 최종 확인 대기. [리뷰 대상 CI 실행](https://github.com/KIMJONGHO123/BusanFit/actions/runs/46914495921)
+최초 독립 리뷰 대상 `9221844`에서 서버·웹 필수 검사와 웹 계약 테스트 7건이 통과했다. [최초 리뷰 대상 CI 실행](https://github.com/KIMJONGHO123/BusanFit/actions/runs/46914495921)
+
+재리뷰 승인 SHA `10e800b`에서도 두 필수 검사가 통과했다. 승인 SHA 이후 이 승인 기록 커밋의 변경 파일은 `docs/V2/docs/evidence/TASK-026.md` 하나다. 개발자 최종 확인 및 Merge commit 병합 대기. [재리뷰 대상 CI 실행](https://github.com/KIMJONGHO123/BusanFit/actions/runs/46918087635)
 
 ## 13. Commit / PR
 
