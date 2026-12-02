@@ -22,7 +22,7 @@ V2 계약은 `/api/v2/planner/diagnose`에 적용한다. 기존 API는 전환 �
 | timeZone | 초기 지원값 Asia/Seoul |
 | transportMode | 초기 지원값 CAR |
 | departure | name, latitude, longitude 필수 |
-| stops | 1개 이상. 배열 순서가 방문 순서이며 별도 order 입력 없음 |
+| stops | 1개 이상 10개 이하. 11개 이상은 외부 조회 전에 입력 오류(400). 배열 순서가 방문 순서이며 별도 order 입력 없음 |
 | stops[].placeId | 서버 검색 API가 반환한 공통 장소 ID |
 | stops[].plannedVisitTime | 선택 입력, HH:mm. 없으면 자동 배치, 있으면 고정 방문시간 |
 | stops[].plannedStaySeconds | 활동을 포함한 최종 계획 체류시간. 양의 정수 |
