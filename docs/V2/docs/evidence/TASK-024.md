@@ -46,13 +46,17 @@ Codex B는 `5ce34ca`에서 이전 지적이 해소됐음을 확인했다. 재검
 
 ## 11. Review 이후 수정사항
 
-13절에 리뷰 대상 `6ca889f`를 명시하고 해당 커밋의 검증 결과를 12절에 기록했다.
+- **Codex B 지적 반영 (`5ce34ca`)** — 13절에 리뷰 대상 `6ca889f`를 명시하고 해당 커밋의 검증 결과를 12절에 기록했다.
+- **개발자 판단에 따른 추가 수정** — `6ca889f`에서 빠진 Git 기록·브랜치 보호 문구와 작업별 승인 범위를 AGENTS.md 11절에 복원했다. AGENTS.md 9절과 개발 절차 문서에 리뷰 대기 중 푸시 제한, 병합 대상 SHA 일치와 Evidence 기록 커밋 예외, 개발자의 GitHub Merge commit 직접 병합 절차를 반영했다.
+- **후속 Task** — CI 작업(2단계) 시작 전에 리뷰 자동화 계획서의 `codex-action` 선택, 백테스트 사례 BT-01~07, 위험도 분류표를 별도 Task로 저장소에 문서화한다. 미추적 초안 `docs/V2/docs/drafts/PLAN-review-automation.md`는 이번 PR에서 제외한다.
 
 ## 12. 최종 검증 결과
 
 `git diff --name-only origin/v2...6ca889f`의 결과는 5절의 문서 3개와 일치했고, `git diff --check origin/v2...6ca889f`는 통과했다. 문서 변경이므로 8·9절의 테스트·정적 분석·진단 Evaluation은 N/A다.
 
-`6ca889f`에서 `5ce34ca`까지 변경된 범위는 이 Evidence의 10~13절뿐이며, `git diff --check origin/v2...5ce34ca`도 통과했다. 개발자의 최종 확인 및 병합 승인 대기.
+`6ca889f`에서 `5ce34ca`까지 변경된 범위는 이 Evidence의 10~13절뿐이며, `git diff --check origin/v2...5ce34ca`도 통과했다. `git diff --name-only 5ce34ca..87f93d8`로 재검토 결과 기록 커밋이 이 Evidence 파일만 변경했음을 확인했다.
+
+현재 상태는 개발자 추가 수정에 대한 **Codex B 재리뷰 대기**다.
 
 ## 13. Commit / PR
 

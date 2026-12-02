@@ -53,7 +53,7 @@ Task Evidence 작성
  ↓
 개발자 최종 확인
  ↓
-개발자 승인 후 GitHub PR 병합
+개발자가 GitHub에서 Merge commit으로 직접 병합
  ↓
 배포
 ```
@@ -113,6 +113,12 @@ Codex A가 실제 문제인지 확인
 ```
 
 ## 7. PR 병합 전 체크
+
+리뷰 대상 SHA를 개발자에게 전달한 뒤에는 개발자가 리뷰 결과를 전달할 때까지 해당 작업 브랜치에 추가로 푸시하지 않는다.
+
+병합 시점의 PR HEAD는 마지막으로 검증과 독립 리뷰를 마친 SHA와 같아야 한다. 예외는 리뷰 후 해당 Task Evidence 파일만 수정한 기록 커밋이다. 이 경우 마지막 리뷰 SHA부터 PR HEAD까지 각 기록 커밋의 변경 파일이 해당 Evidence 하나뿐인지 확인하고 그 결과를 기록한다. 다른 파일이 바뀌면 새 HEAD를 검증하고 다시 독립 리뷰를 받는다.
+
+개발자가 최종 변경·리뷰 결과·Evidence를 확인한 뒤 GitHub에서 `Merge commit` 방식으로 직접 병합한다. Evidence의 중간 커밋 SHA를 `v2` 이력에 보존하기 위해 `Squash and merge`와 `Rebase and merge`는 사용하지 않는다.
 
 - [ ] 요구사항 구현 완료
 - [ ] Unit Test 통과
