@@ -25,7 +25,7 @@ test('operating closure and unverifiable hours remain visible for the same visit
   await expect(page.getByText('한국관광공사 · 운영정보', { exact: true })).toBeVisible()
 })
 
-test('contract rejects missing verification, invalid timing, geometry, targets and contradictory safety claims', () => {
+test('contract rejects missing verification, invalid timing, geometry, targets and contradictory safety claims', { tag: '@contract' }, () => {
   expect(parseDiagnosis(diagnosisFixture(), [fixturePlace.id]).decision).toBe('POSSIBLE')
   expect(parseDiagnosis(unknownDiagnosis(), [fixturePlace.id]).verificationStatus).toBe('UNKNOWN')
   for (const change of [
@@ -47,7 +47,7 @@ test('contract rejects missing verification, invalid timing, geometry, targets a
   expect(formatDuration(-61)).toBe('−1분 1초')
 })
 
-test('evaluated caution cannot accompany POSSIBLE while higher priority decisions remain valid', () => {
+test('evaluated caution cannot accompany POSSIBLE while higher priority decisions remain valid', { tag: '@contract' }, () => {
   const caution = cautionDiagnosis()
   expect(caution.schedule.remainingSeconds).toBe(900)
   expect(parseDiagnosis(caution, [fixturePlace.id]).decision).toBe('CAUTION')

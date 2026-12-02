@@ -9,7 +9,7 @@ import AxeBuilder from '@axe-core/playwright'
 const snapshot = { trip: initialTrip, stops: [newStop(fixturePlace), newStop({ ...fixturePlace, name: '두 번째 장소' }), newStop({ ...fixturePlace, name: '세 번째 장소' })] }
 const mapFrame = 'iframe[title="일정 경로 지도"]'
 
-test('map preserves exact snapshot coordinates and does not bridge unknown segments', () => {
+test('map preserves exact snapshot coordinates and does not bridge unknown segments', { tag: '@contract' }, () => {
   const first = diagnosisFixture().schedule.segments[0]
   const last = { ...first, segmentId: 'segment-2', route: { ...first.route, value: { ...first.route.value!, coordinates: [{ latitude: 35.2, longitude: 129.1 }, { latitude: 35.3, longitude: 129.2 }] } } }
   const missing = { ...first, segmentId: 'segment-1', route: { ...first.route, value: null, limitation: '미확인' } }
@@ -22,7 +22,7 @@ test('map preserves exact snapshot coordinates and does not bridge unknown segme
   expect(routeMapData(unknownDiagnosis().schedule.segments, snapshot)).toMatchObject({ places: [], segments: [], legs: [{ seconds: null }] })
 })
 
-test('untrusted place names cannot escape the map document or marker label', () => {
+test('untrusted place names cannot escape the map document or marker label', { tag: '@contract' }, () => {
   const name = '</script><script>parent.alert(1)</script><img src=x onerror=alert(2)>\u2028\u2029'
   const data = routeMapData(diagnosisFixture().schedule.segments, { trip: { ...initialTrip, departure: { ...initialTrip.departure, name } }, stops: snapshot.stops })
   const serialized = serializeMapData(data)

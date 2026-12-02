@@ -37,7 +37,7 @@ async function fillTrip(page: Page) {
   await page.getByLabel('종료시간', { exact: true }).fill('20:00')
 }
 
-test('contract input keeps final stay and custom duration separate, validates strict inputs', () => {
+test('contract input keeps final stay and custom duration separate, validates strict inputs', { tag: '@contract' }, () => {
   const trip = { ...initialTrip, travelDate: '2026-11-01', startTime: '09:00', endTime: '20:00' }
   const stop = { ...newStop(places[0]), stayMinutes: '100', activityCodes: ['photo', 'other'], otherMinutes: '75' }
   const input = buildDiagnosisInput(trip, [stop], policy)
@@ -66,7 +66,7 @@ test('contract input keeps final stay and custom duration separate, validates st
   expect(() => buildDiagnosisInput(trip, [newStop(places[0])], policy)).toThrow()
 })
 
-test('activity policy rejects malformed values; activity edits autofill without double counting', () => {
+test('activity policy rejects malformed values; activity edits autofill without double counting', { tag: '@contract' }, () => {
   expect(parseActivityPolicy(policy)).toEqual(policy)
   for (const value of [null, [], [policy[0], policy[0]], [{ ...policy[0], durationSeconds: 0 }],
     [{ ...policy[0], durationSeconds: 1.5 }], [{ ...policy[9], durationSeconds: 1800 }],

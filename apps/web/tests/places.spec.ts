@@ -65,7 +65,7 @@ test('request timeout ends loading and permits retry', async ({ page }) => {
   await expect(page.getByRole('button', { name: '다시 시도' })).toBeEnabled()
 })
 
-test('response validation and duplicate selection protect place identity', () => {
+test('response validation and duplicate selection protect place identity', { tag: '@contract' }, () => {
   expect(parsePlaces([place, place])).toEqual([place])
   expect(addPlace([place], place)).toEqual([place])
   expect(addPlace([place], { ...place, id: 'other' }).map((p) => p.id)).toEqual(
