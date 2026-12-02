@@ -75,4 +75,4 @@ DiagnosisEvaluationTest 22/22 통과. 기존 Evaluation은 서버 Gradle check�
 
 ## 13. Commit / PR
 
-[PR #3](https://github.com/KIMJONGHO123/BusanFit/pull/3)의 구현·검증 커밋은 `fb19e4a7b27dd5106081a372fde3d90602a6966d`이다. 후속 Evidence 기록 커밋에도 같은 PR 검사를 실행하며 리뷰 대상은 해당 PR HEAD다.
+[PR #3](https://github.com/KIMJONGHO123/BusanFit/pull/3)의 구현·검증 커밋은 `fb19e4a7b27dd5106081a372fde3d90602a6966d`이다. 리뷰 지적을 반영한 `14dba721a6e8465572d45fea5cf320bcf67f905a`에서 두 필수 검사가 다시 통과했다. 리뷰 대상 `9221844` 이후 수정 커밋과 이 검증 기록 커밋의 변경 파일은 각각 `TASK-026.md` 하나다. [수정 커밋 CI 실행](https://github.com/KIMJONGHO123/BusanFit/actions/runs/46917591004)
